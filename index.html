@@ -1,0 +1,104 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>صلاتك</title>
+<meta name="theme-color" content="#0b3d3a"><meta name="description" content="مواقيت الصلاة والقبلة والأذكار في سوريا"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;font-family:system-ui,"Noto Naskh Arabic",sans-serif;background:linear-gradient(160deg,#0b3d3a,#0f2a4a)}
+#app{max-width:520px;margin:auto;padding:16px 4px 40px}h1{margin:12px 16px;font-size:32px}
+.c{background:rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:14px;margin:12px}
+.big{font-size:22px;margin:4px 0}.sm{font-size:12px;opacity:.8}select,button{width:100%;padding:10px;margin-top:8px;border-radius:10px;border:0;font-size:16px;background:rgba(0,0,0,.45);color:#fff}
+label{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:17px}input[type=checkbox]{width:22px;height:22px}
+.row{display:flex;justify-content:space-between}#ar{font-size:60px;text-align:center;transition:transform .2s}
+#toast{position:fixed;top:10px;left:10px;right:10px;background:#0a7a5a;padding:14px;border-radius:14px;z-index:9;display:none;box-shadow:0 4px 20px #0008}
+</style>
+<style>
+:root{color-scheme:dark;--bg:#071f25;--panel:rgba(255,255,255,.085);--line:rgba(255,255,255,.13);--mint:#8be0c1;--gold:#f3d28a}
+body{background:radial-gradient(ellipse at 85% -5%,#1c6657 0,transparent 38%),radial-gradient(ellipse at 0 45%,#173b65 0,transparent 42%),linear-gradient(160deg,#061a20,#0a2634 60%,#071c28);font-family:system-ui,"Noto Naskh Arabic",sans-serif;letter-spacing:0}
+#app{max-width:560px;padding:calc(16px + env(safe-area-inset-top)) 12px calc(34px + env(safe-area-inset-bottom))}
+h1{font-size:30px;font-weight:850;letter-spacing:-.5px;margin:12px 14px 20px;display:flex;align-items:center;gap:10px}
+.c{background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.055));border:1px solid var(--line);border-radius:22px;padding:17px;margin:13px 5px;box-shadow:0 12px 30px #0002;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.c:first-of-type{background:linear-gradient(135deg,rgba(26,128,100,.42),rgba(20,54,76,.7));border-color:#8be0c133}
+.big{font-size:21px;font-weight:750;color:#f8fbfa}.sm{font-size:12px;line-height:1.7;color:#c5d8d6;opacity:1}
+select,button{width:100%;padding:13px 14px;margin-top:10px;border-radius:14px;border:1px solid #ffffff20;font-size:16px;background:#102f3b;color:#fff;min-height:48px}
+button{background:linear-gradient(135deg,#167b65,#145b64);font-weight:750;box-shadow:0 7px 18px #0002}button:active{transform:scale(.985)}
+label{display:flex;align-items:center;gap:11px;padding:11px 2px;font-size:16px;border-bottom:1px solid #ffffff12}label:last-child{border-bottom:0}
+input[type=checkbox]{width:21px;height:21px;accent-color:#70d5b0;flex:0 0 auto}
+#ar{font-size:68px;color:var(--gold);filter:drop-shadow(0 5px 12px #f3d28a33);padding:10px 0}
+#cd{font-variant-numeric:tabular-nums;letter-spacing:2px;color:var(--gold)}
+#toast{top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;border:1px solid #ffffff30;background:#12634f;border-radius:17px}
+.row{gap:12px;align-items:center}
+@media(min-width:420px){#app{padding-left:16px;padding-right:16px}.c{padding:19px}}
+@media(prefers-reduced-motion:no-preference){.c{animation:rise .35s ease both}@keyframes rise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}}
+</style>
+</head><body><div id="toast"></div><div id="app"></div><audio id="au" preload="none"></audio>
+<script>
+const G=[["دمشق",33.5138,36.2765],["ريف دمشق",33.57,36.4],["حلب",36.2021,37.1343],["حمص",34.7324,36.7137],["حماة",35.1318,36.7578],["اللاذقية",35.5317,35.79],["طرطوس",34.889,35.8866],["إدلب",35.9306,36.6339],["الرقة",35.9528,39.0079],["دير الزور",35.3359,40.1408],["الحسكة",36.5024,40.7477],["درعا",32.6189,36.1021],["السويداء",32.709,36.5695],["القنيطرة",33.1257,35.8243]];
+const NM={fajr:'الفجر',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'},K5=Object.keys(NM);
+const $=s=>document.querySelector(s),R=Math.PI/180,sin=a=>Math.sin(a*R),cos=a=>Math.cos(a*R),fix=(a,b)=>((a%b)+b)%b;
+const S=Object.assign({gov:0,pre:1,follow:1,adhkar:1,dhikr:0,dmin:60,hanafi:0,wake:0},JSON.parse(localStorage.st||'{}'));
+const save=()=>localStorage.st=JSON.stringify(S);
+const dk=o=>new Date(Date.now()+3*36e5+o*864e5).toISOString().slice(0,10);
+const done=(o,k)=>!!localStorage['d_'+dk(o)+'_'+k];
+const fmt=t=>t.toLocaleTimeString('ar-SY',{timeZone:'Asia/Damascus',hour:'2-digit',minute:'2-digit',hour12:true});
+// حساب المواقيت: رابطة العالم الإسلامي (فجر 18° / عشاء 17°)، توقيت سوريا UTC+3 ثابت
+function calc(off){
+ const n=new Date(Date.now()+3*36e5+off*864e5),y=n.getUTCFullYear(),m=n.getUTCMonth(),d=n.getUTCDate(),[,lat,lng]=G[S.gov];
+ const J=Date.UTC(y,m,d)/864e5+2440587.5-lng/360+.5,D=J-2451545,g=fix(357.529+.98560028*D,360),q=fix(280.459+.98564736*D,360);
+ const L=fix(q+1.915*sin(g)+.02*sin(2*g),360),e=23.439-3.6e-7*D,RA=fix(Math.atan2(cos(e)*sin(L),cos(L))/R/15,24);
+ const eqt=fix(q/15-RA+12,24)-12,dec=Math.asin(sin(e)*sin(L))/R,noon=12+3-lng/15-eqt;
+ const at=(a,ccw)=>{const t=Math.acos((-sin(a)-sin(dec)*sin(lat))/(cos(dec)*cos(lat)))/R/15;return noon+(ccw?-t:t)};
+ const asr=at(-Math.atan(1/((S.hanafi?2:1)+Math.tan(Math.abs(lat-dec)*R)))/R,false);
+ const T=h=>new Date(Math.round((Date.UTC(y,m,d)+(h-3)*36e5)/6e4)*6e4);
+ return{fajr:T(at(18,1)),sunrise:T(at(.833,1)),dhuhr:T(noon),asr:T(asr),maghrib:T(at(.833,0)),isha:T(at(17,0))};
+}
+function events(){const out=[];for(const off of[-1,0,1]){const T=calc(off),x=dk(off);for(const k of K5){const t=T[k].getTime(),n=NM[k];
+ out.push({id:x+k+'a',t,f:()=>['حان الآن موعد أذان '+n,'حيّ على الصلاة، حيّ على الفلاح',1]});
+ if(S.pre)out.push({id:x+k+'p',t:t-6e5,f:()=>['بقي 10 دقائق على أذان '+n,'تهيّأ للوضوء والصلاة',0]});
+ if(S.follow)out.push({id:x+k+'f',t:t+24e5,f:()=>done(off,k)?null:['هل صلّيت '+n+'؟','الصلاة على وقتها أحبّ الأعمال إلى الله',0]});
+ if(S.adhkar&&(k=='fajr'||k=='asr'))out.push({id:x+k+'k',t:t+18e5,f:()=>[k=='fajr'?'حان وقت أذكار الصباح':'حان وقت أذكار المساء','حصّن نفسك بالذكر',0]});}}return out}
+function beep(){try{const c=new(window.AudioContext||webkitAudioContext)();[0,.5,1].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=660;g.gain.value=.3;o.start(c.currentTime+t);o.stop(c.currentTime+t+.35)})}catch(e){}}
+function notify(title,body,snd){const t=$('#toast');t.innerHTML='<b>'+title+'</b><br>'+body;t.style.display='block';t.onclick=()=>t.style.display='none';if(!snd)setTimeout(()=>t.style.display='none',15000);
+ try{if(Notification.permission=='granted')new Notification(title,{body})}catch(e){}
+ navigator.vibrate&&navigator.vibrate([300,150,300]);if(snd)$('#au').play().catch(beep)}
+function tick(){const now=Date.now();let F=JSON.parse(localStorage.fired||'[]');
+ for(const e of events())if(now>=e.t&&now-e.t<3e5&&!F.includes(e.id)){F.push(e.id);const r=e.f();if(r)notify(...r)}
+ localStorage.fired=JSON.stringify(F.slice(-300));
+ if(S.dhikr&&now-(+localStorage.ld||0)>=S.dmin*6e4){localStorage.ld=now;const h=new Date(now+3*36e5).getUTCHours();
+  if(h>=5&&h<23)notify('تذكير',Math.random()<.5?'اللهم صلِّ وسلّم على نبينا محمد ﷺ':'أستغفر الله العظيم وأتوب إليه',0)}
+ const nx=[0,1].flatMap(o=>{const T=calc(o);return K5.map(k=>[k,T[k]])}).find(x=>x[1]>now);
+ if($('#nx')){const s=Math.floor((nx[1]-now)/1e3);$('#nx').textContent='الصلاة القادمة: '+NM[nx[0]];
+  $('#cd').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':')}}
+function streak(){const f=o=>K5.every(k=>done(o,k));let o=f(0)?0:-1,n=0;while(n<365&&f(o)){n++;o--}return n}
+function qibla(){const[,la,lo]=G[S.gov],p1=la*R,p2=21.4225*R,dl=(39.8262-lo)*R;return fix(Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))/R,360)}
+function onOri(e){const h=e.webkitCompassHeading??((e.absolute||e.type=='deviceorientationabsolute')&&e.alpha!=null?360-e.alpha:null);
+ if(h==null||isNaN(h)||!$('#ar'))return;$('#ar').style.transform='rotate('+(qibla()-h)+'deg)'}
+function compass(){const go=()=>{addEventListener('deviceorientationabsolute',onOri,true);addEventListener('deviceorientation',onOri,true)};
+ if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().then(r=>r=='granted'&&go());else go()}
+async function temp(){const[,la,lo]=G[S.gov],c=JSON.parse(localStorage.tc||'null');
+ if(c&&c.g==S.gov&&Date.now()-c.t<12e5){$('#tp').textContent=c.s;return}
+ try{const j=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,apparent_temperature`)).json();
+  const s=`🌡️ ${j.current.temperature_2m}°م (المحسوسة ${j.current.apparent_temperature}°م)`;localStorage.tc=JSON.stringify({g:S.gov,t:Date.now(),s});$('#tp').textContent=s}
+ catch(e){$('#tp').textContent=c?c.s:'تعذّر جلب الحرارة (تحقق من الإنترنت)'}}
+async function wl(){if(S.wake&&navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}}
+function render(){const T=calc(0),tg=(k,l)=>`<label><input type=checkbox data-k=${k} ${S[k]?'checked':''}>${l}</label>`;
+ $('#app').innerHTML=`<h1>🕌 صلاتك</h1>
+<div class=c><div class=big id=nx></div><div class=big id=cd style="font-size:34px"></div></div>
+<div class=c><div>درجة الحرارة الآن</div><div class=big id=tp>…</div></div>
+<div class=c><div>المحافظة</div><select id=gv>${G.map((g,i)=>`<option value=${i} ${i==S.gov?'selected':''}>${g[0]}</option>`).join('')}</select></div>
+<div class=c><div>مواقيت اليوم (علّم ✓ عند الصلاة)</div><div class=sm>الشروق ${fmt(T.sunrise)}</div>
+${K5.map(k=>`<label><input type=checkbox data-p=${k} ${done(0,k)?'checked':''}><span class=row style="flex:1"><span>${NM[k]}</span><span>${fmt(T[k])}</span></span></label>`).join('')}</div>
+<div class=c>🔥 أيام متتالية بإتمام الصلوات الخمس: <b>${streak()}</b></div>
+<div class=c><div>اتجاه القبلة: ${Math.round(qibla())}° من الشمال</div><div id=ar>⬆</div><button id=cp>تفعيل البوصلة</button><div class=sm>حرّك الجوال بشكل 8 للمعايرة</div></div>
+<div class=c>${tg('pre','تنبيه قبل الأذان بـ 10 دقائق')}${tg('follow','سؤال «هل صلّيت؟» بعد الأذان بـ 40 دقيقة')}${tg('adhkar','أذكار الصباح والمساء')}
+${tg('dhikr','تذكير دوري: صلِّ على النبي واستغفر الله')}<select id=dm>${[30,60,120].map(v=>`<option value=${v} ${v==S.dmin?'selected':''}>كل ${v==30?'30 دقيقة':v==60?'ساعة':'ساعتين'}</option>`).join('')}</select>
+${tg('hanafi','العصر بالمذهب الحنفي')}${tg('wake','إبقاء الشاشة مفتوحة (ليعمل التنبيه)')}</div>
+<div class=c><button id=en>تفعيل التنبيهات والصوت (اضغطها مرة)</button><button id=ts>تجربة الأذان</button>
+<div class=sm>التنبيهات تعمل فقط والتطبيق مفتوح. لصوت الأذان ضع ملف adhan.mp3 بجانب index.html قبل الرفع.</div></div>`;
+ document.querySelectorAll('[data-k]').forEach(e=>e.onchange=()=>{S[e.dataset.k]=e.checked?1:0;if(e.dataset.k=='dhikr')localStorage.ld=Date.now();save();wl();render()});
+ document.querySelectorAll('[data-p]').forEach(e=>e.onchange=()=>{localStorage['d_'+dk(0)+'_'+e.dataset.p]=e.checked?1:'';render()});
+ $('#gv').onchange=e=>{S.gov=+e.target.value;save();render()};$('#dm').onchange=e=>{S.dmin=+e.target.value;save()};
+ $('#cp').onclick=compass;$('#ts').onclick=()=>notify('تجربة','حان الآن موعد أذان الفجر',1);
+ $('#en').onclick=()=>{try{Notification.requestPermission()}catch(e){}const a=$('#au');a.muted=true;a.play().then(()=>{a.pause();a.muted=false}).catch(()=>{a.muted=false})};
+ temp();tick()}
+document.addEventListener('visibilitychange',()=>{wl();tick()});render();wl();setInterval(tick,1000);
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+</script></body></html>
